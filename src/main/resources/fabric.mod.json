@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "action_scheduler",
+  "version": "${version}",
+  "name": "Action Scheduler",
+  "description": "A visual, Scratch-like action sequencer for Minecraft: build scripts from blocks, record your own actions as blocks and play them back.",
+  "authors": [
+    "Ispepelitel"
+  ],
+  "contact": {
+    "homepage": "https://github.com/IspepeLitel/action-scheduler",
+    "sources": "https://github.com/IspepeLitel/action-scheduler",
+    "issues": "https://github.com/IspepeLitel/action-scheduler/issues"
+  },
+  "license": "GPL-3.0-only",
+  "icon": "assets/action_scheduler/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.ispepelitel.actionscheduler.client.ActionSchedulerClient"
+    ],
+    "modmenu": [
+      "com.ispepelitel.actionscheduler.client.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "action_scheduler.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

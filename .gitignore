@@ -1,0 +1,16 @@
+# Gradle / IDE
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+.vscode/
+# local helpers and backups
+.backup/
+tools/
+*.log
+as-*.txt
+pc-load-report.txt
+build-and-log.bat
+NIGHT_LOG.md

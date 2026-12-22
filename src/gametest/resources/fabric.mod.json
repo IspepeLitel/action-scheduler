@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "action_scheduler_gametest",
+  "version": "${version}",
+  "name": "Action Scheduler client game tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.ispepelitel.actionscheduler.gametest.DocsScreenshotsGameTest",
+      "com.ispepelitel.actionscheduler.gametest.ActionSchedulerClientGameTest"
+    ]
+  },
+  "depends": {
+    "action_scheduler": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}
