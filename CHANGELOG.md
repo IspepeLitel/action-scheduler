@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.4
+- Fixed: importing a script with a very long name twice froze the game.
+- Fixed: a very long text in a block froze the editor while the block was selected.
+- Fixed: *Send to chat* could get you kicked (§ and control characters are now removed).
+- Fixed: your own chat messages could trigger *When chat says* (a script answering itself forever).
+- Fixed: the chat cooldown, broadcasts and chat lines leaked from one run into the next.
+- Fixed: after you closed a script's chest by hand, the run no longer paused in other screens.
+- Fixed: *Put / Take items* sent a burst of clicks when items could not move; now one click at a time, only in chests, barrels, shulker boxes, hoppers and dispensers.
+- Fixed: *Look at nearest: chest* was blocked on servers (it is about containers, not aim assist).
+- Fixed: *Take item to slot* ignored `#tags`.
+- Fixed: event parts got an extra tick when the main cycle restarted; *Put item into offhand* could react 1 tick too early; perceived health was 0.25 s old instead of 0.3 s.
+- Fixed: Windows device names with an extension (`nul.txt`), file names too long in bytes, renames that only change letter case.
+- Fixed: *Open nearest chest* no longer presses *use* if it cannot aim at the chest.
+- Fixed: blocks dropped over the inspector or the top/status bar are no longer inserted out of sight.
+- 35 languages now: added German, Spanish, Portuguese (Brazil and Portugal), Polish, Chinese (Simplified and Traditional), Japanese, Korean, Turkish, Indonesian, Vietnamese, Swedish, Danish, Norwegian, Finnish, Greek, Bulgarian, Croatian, Serbian, Slovenian, Lithuanian, Latvian, Estonian and Belarusian (machine-translated, corrections welcome).
+
 ## 0.5.3
 - The editor now fits any window and GUI scale: with a big GUI scale (for example *Auto* on 1920×1080) or a
   small window it is drawn smaller instead of squeezing the canvas to nothing. The font stays sharp.

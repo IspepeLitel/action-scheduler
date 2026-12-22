@@ -17,7 +17,7 @@
 - 🗡️ **Mobs** — look at the nearest mob, hit the nearest hostile mob — slowly and fairly, never players.
 - 🧒 **Simple mode** — only the basic blocks, perfect for beginners and kids.
 - 💾 **Script library** — name your scripts and keep as many as you like. Share them: drop a friend's `.json` file onto the game window.
-- 🌍 **10 languages** — English, Russian, Ukrainian, French, Italian, Dutch, Czech, Slovak, Romanian and Hungarian (all but English and Russian machine-translated — corrections are very welcome; more languages are coming).
+- 🌍 **35 languages** — English, Russian, Ukrainian, Belarusian, French, German, Spanish, Portuguese (Brazil and Portugal), Italian, Dutch, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Greek, Croatian, Serbian, Slovenian, Lithuanian, Latvian, Estonian, Finnish, Swedish, Danish, Norwegian, Turkish, Japanese, Korean, Chinese (Simplified and Traditional), Indonesian and Vietnamese (all but English and Russian machine-translated — corrections are very welcome).
 
 ![All blocks and the Simple mode](https://raw.githubusercontent.com/IspepeLitel/action-scheduler/main/docs/images/en-palette-modes.png)
 
@@ -104,7 +104,7 @@ Source code and documentation: [GitHub](https://github.com/IspepeLitel/action-sc
 - 🗡️ **Мобы** — посмотреть на ближайшего моба, ударить ближайшего враждебного — медленно и честно, никогда не по игрокам.
 - 🧒 **Простой режим** — только базовые блоки, удобно новичкам и детям.
 - 💾 **Библиотека сценариев** — давайте сценариям имена и храните сколько угодно. Делитесь: перетащите `.json` от друга в окно игры.
-- 🌍 **10 языков** — английский, русский, украинский, французский, итальянский, нидерландский, чешский, словацкий, румынский и венгерский (кроме английского и русского — машинный перевод, поправки очень приветствуются; скоро будут ещё).
+- 🌍 **35 языков** — английский, русский, украинский, белорусский, французский, немецкий, испанский, португальский (Бразилия и Португалия), итальянский, нидерландский, польский, чешский, словацкий, венгерский, румынский, болгарский, греческий, хорватский, сербский, словенский, литовский, латышский, эстонский, финский, шведский, датский, норвежский, турецкий, японский, корейский, китайский (упрощённый и традиционный), индонезийский и вьетнамский (кроме английского и русского — машинный перевод, поправки очень приветствуются).
 
 ![Все блоки и простой режим](https://raw.githubusercontent.com/IspepeLitel/action-scheduler/main/docs/images/ru-palette-modes.png)
 

@@ -26,8 +26,8 @@ and play them back. A client-side mod for **Fabric, Minecraft 1.21.11**.
 
 ## Languages
 
-English, Russian, Ukrainian, French, Italian, Dutch, Czech, Slovak, Romanian and Hungarian. All but English and
-Russian are machine-translated — corrections are very welcome (`src/main/resources/assets/action_scheduler/lang`).
+35 languages: English, Russian, Ukrainian, Belarusian, French, German, Spanish, Portuguese (Brazil and Portugal), Italian, Dutch, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Greek, Croatian, Serbian, Slovenian, Lithuanian, Latvian, Estonian, Finnish, Swedish, Danish, Norwegian, Turkish, Japanese, Korean, Chinese (Simplified and Traditional), Indonesian and Vietnamese. All but English and Russian are machine-translated — corrections are very welcome
+(`src/main/resources/assets/action_scheduler/lang`).
 
 ## Fair play
 
