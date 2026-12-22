@@ -43,6 +43,17 @@ public final class ScriptRunner {
     }
 
     /** Server feature a block needs (see {@link WorldProbe#allowed}), or null. */
+    /** Like {@link #featureOf(BlockKind)}, but looking at a chest is about containers, not aim assist. */
+    public static String featureOf(ActionBlock block) {
+        if (block.kind() == BlockKind.LOOK_AT_NEAREST && isContainerTarget(block.value())) return "containers";
+        return featureOf(block.kind());
+    }
+
+    static boolean isContainerTarget(String filter) {
+        String f = filter == null ? "" : filter.strip().toLowerCase(java.util.Locale.ROOT);
+        return f.equals("chest") || f.equals("container") || f.equals("сундук");
+    }
+
     public static String featureOf(BlockKind kind) {
         return switch (kind) {
             case ATTACK_NEAREST -> "combat";
@@ -162,6 +173,12 @@ public final class ScriptRunner {
         eventStartAt = new long[eventParts.size()];
         java.util.Arrays.fill(eventStartAt, -1);
         healthHistory.clear();
+        // nothing from a previous run may leak into this one
+        nextChatTick = 0;
+        broadcastsNow.clear();
+        broadcastsNext.clear();
+        chatNow.clear();
+        chatNext.clear();
         for (int i = 0; i < eventParts.size(); i++) eventThreads.add(null);
         cyclesFinished = parts.isEmpty();
         scriptName = doc.name();
@@ -232,7 +249,8 @@ public final class ScriptRunner {
         }
         elapsedTicks++;
         healthHistory.addLast(probe.health());
-        while (healthHistory.size() > REACTION_TICKS) healthHistory.removeFirst();
+        // keep REACTION_TICKS + 1 samples, so the oldest is exactly REACTION_TICKS old
+        while (healthHistory.size() > REACTION_TICKS + 1) healthHistory.removeFirst();
         pollEvents();
         if (!tickThreads()) return;
         if (!cyclesFinished && allDone()) {
@@ -246,7 +264,8 @@ public final class ScriptRunner {
                 startCycle();
                 // Start the next cycle in the same tick, unless the cycle took no time at all
                 // (then wait a tick, so an instant script cannot freeze the game).
-                if (tookTime) tickThreads();
+                // (event parts already had their tick)
+                if (tookTime && !tickMainThreads()) return;
             } else if (eventParts.isEmpty()) {
                 stop(StopReason.FINISHED, null);
             } else {
@@ -377,6 +396,15 @@ public final class ScriptRunner {
             case MOB_NEAR -> probe.nearestEntity(b.value(), b.number()) != null;
             case OFFHAND_HOLDING -> probe.offhandMatches(b.value());
         };
+    }
+
+    /** Advances only the main parts one tick. Returns false if a STOP block ended the run. */
+    private boolean tickMainThreads() {
+        for (int i = 0; i < threads.size(); i++) {
+            threads.get(i).tick();
+            if (!active) return false;
+        }
+        return true;
     }
 
     /** Advances every part one tick. Returns false if a STOP block ended the run. */
@@ -545,7 +573,7 @@ public final class ScriptRunner {
 
         void execute(ActionBlock b) {
             lastExecuted = b;
-            String feature = featureOf(b.kind());
+            String feature = featureOf(b);
             if (feature != null && !probe.allowed(feature)) {
                 if (listener != null) listener.onBlocked(b.kind(), feature);
                 return;
@@ -772,7 +800,10 @@ public final class ScriptRunner {
                         target = probe.nearestContainer(radius);
                         if (target == null) return true; // no chest in reach: skip
                     }
-                    if (turnToward(target[0], target[1], target[2]) || ++ticks > 30) {
+                    boolean aimed = turnToward(target[0], target[1], target[2]);
+                    // never press "use" blindly: if the aim cannot settle, give up instead of using the held item
+                    if (!aimed && ++ticks > 30) return true;
+                    if (aimed) {
                         sink.expectContainer(true);
                         key = sink.actionKey("use");
                         ScriptRunner.this.press(key, true);
@@ -805,7 +836,8 @@ public final class ScriptRunner {
             }
 
             public boolean step() {
-                if (--delay > 0) return false;
+                // the first step runs in the tick the block starts: count it, so the minimum really holds
+                if (delay-- > 0) return false;
                 if (!probe.offhandMatches(filter)) sink.equipOffhand(filter);
                 return true;
             }
@@ -864,8 +896,7 @@ public final class ScriptRunner {
             }
 
             double[] target() {
-                String f = filter.strip().toLowerCase(java.util.Locale.ROOT);
-                if (f.equals("chest") || f.equals("container") || f.equals("сундук")) return probe.nearestContainer(radius);
+                if (isContainerTarget(filter)) return probe.nearestContainer(radius);
                 double[] e = probe.nearestEntity(filter, radius);
                 return e == null ? null : new double[]{e[1], e[2], e[3]};
             }

@@ -110,10 +110,13 @@ public final class ScriptStorage {
         ScriptDocument doc = read(source); // throws on anything that is not a script
         String name = doc.name() == null || doc.name().isBlank()
                 ? stripJson(source.getFileName().toString()) : doc.name();
-        String base = name;
+        String base = name.strip();
         String file = targetFile(name);
         for (int i = 2; Files.exists(scriptsDir().resolve(file)); i++) {
-            name = base + " (" + i + ")";
+            if (i > 10_000) throw new IOException("Too many copies of " + base);
+            String suffix = " (" + i + ")";
+            // shorten the name first so the suffix survives the file-name length limit
+            name = cutCodePoints(base, MAX_NAME_CODE_POINTS - suffix.length()).strip() + suffix;
             file = targetFile(name);
         }
         doc.setName(name);
@@ -130,11 +133,22 @@ public final class ScriptStorage {
         doc.setName(newName.strip());
         String file = targetFile(doc.name());
         Path target = scriptsDir().resolve(file);
-        boolean same = file.equalsIgnoreCase(fileName);
+        // the same file: an unchanged name, or only letter case changed on a case-insensitive disk
+        boolean same = file.equals(fileName) || (Files.exists(target) && Files.isSameFile(src, target));
         if (!same && Files.exists(target)) throw new FileAlreadyExistsException(file);
         doc.setSourceFile(file);
-        write(target, ScriptCodec.toJson(doc));
-        if (!same) Files.delete(src); // the content now lives in the renamed file
+        if (same) {
+            write(src, ScriptCodec.toJson(doc));
+            if (!file.equals(fileName)) {
+                // case-only rename: go through a temporary name, a direct move would do nothing
+                Path temp = src.resolveSibling(fileName + ".renaming");
+                Files.move(src, temp, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp, target);
+            }
+        } else {
+            write(target, ScriptCodec.toJson(doc));
+            Files.delete(src); // the content now lives in the renamed file
+        }
         return file;
     }
 
@@ -213,6 +227,14 @@ public final class ScriptStorage {
         }
     }
 
+    private static final int MAX_NAME_CODE_POINTS = 64;
+    private static final int MAX_NAME_BYTES = 200;
+
+    private static String cutCodePoints(String s, int max) {
+        if (max < 1) max = 1;
+        return s.codePointCount(0, s.length()) <= max ? s : s.substring(0, s.offsetByCodePoints(0, max));
+    }
+
     /** Keeps letters of any alphabet, digits, space, dot, dash and underscore. */
     static String safeFileName(String name) {
         StringBuilder sb = new StringBuilder();
@@ -226,15 +248,18 @@ public final class ScriptStorage {
         while (safe.startsWith(".")) safe = safe.substring(1);
         if (safe.toLowerCase(Locale.ROOT).endsWith(".json")) safe = safe.substring(0, safe.length() - 5);
         if (safe.isBlank()) safe = "script";
-        if (safe.codePointCount(0, safe.length()) > 64) {
-            // cut by code points: never split a surrogate pair (that would be an invalid path)
-            safe = safe.substring(0, safe.offsetByCodePoints(0, 64)).strip();
+        // cut by code points: never split a surrogate pair (that would be an invalid path)
+        safe = cutCodePoints(safe, MAX_NAME_CODE_POINTS).strip();
+        // file systems limit names in bytes (255): fancy letters take 4 bytes each in UTF-8
+        while (safe.getBytes(StandardCharsets.UTF_8).length > MAX_NAME_BYTES) {
+            safe = cutCodePoints(safe, safe.codePointCount(0, safe.length()) - 1).strip();
         }
-        // Windows reserves some device names; keep them usable as script names.
-        String upper = safe.toUpperCase(Locale.ROOT);
-        if (upper.matches("CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]")) safe = "_" + safe;
-        while (safe.endsWith(".")) safe = safe.substring(0, safe.length() - 1);
+        while (safe.endsWith(".") || safe.endsWith(" ")) safe = safe.substring(0, safe.length() - 1);
         if (safe.isBlank()) safe = "script";
+        // Windows reserves some device names, also with any extension ("nul.txt"); keep them usable.
+        int dot = safe.indexOf('.');
+        String stem = (dot < 0 ? safe : safe.substring(0, dot)).strip().toUpperCase(Locale.ROOT);
+        if (stem.matches("CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]")) safe = "_" + safe;
         return safe + ".json";
     }
 

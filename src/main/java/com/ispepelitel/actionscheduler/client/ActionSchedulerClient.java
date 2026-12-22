@@ -84,7 +84,7 @@ public final class ActionSchedulerClient implements ClientModInitializer {
                 (message, signedMessage, sender, params, receptionTimestamp) -> {
                     Minecraft mc = Minecraft.getInstance();
                     // our own messages never trigger "When chat says" (a script answering itself would loop)
-                    if (sender != null && mc.player != null && sender.equals(mc.player.getGameProfile())) return;
+                    if (sender != null && mc.player != null && sender.id().equals(mc.player.getUUID())) return;
                     boolean privateMessage = params != null
                             && (params.chatType().is(net.minecraft.network.chat.ChatType.MSG_COMMAND_INCOMING)
                             || params.chatType().is(net.minecraft.network.chat.ChatType.TEAM_MSG_COMMAND_INCOMING));
@@ -93,6 +93,8 @@ public final class ActionSchedulerClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (overlay) return; // action bar text is not chat
             String text = message.getString();
+            // servers that send chat as system lines echo our own message back: it must not trigger us
+            if (MinecraftInputSink.isOwnEcho(text) || ChatHeuristics.isFromPlayer(text, Minecraft.getInstance())) return;
             RUNNER.onChat(text, ChatHeuristics.looksPrivate(text));
         });
         ClientTickEvents.END_CLIENT_TICK.register(ActionSchedulerClient::onEndTick);
@@ -115,6 +117,7 @@ public final class ActionSchedulerClient implements ClientModInitializer {
             if (mc.player == null || mc.level == null) {
                 RUNNER.stop(ScriptRunner.StopReason.WORLD_LEFT, null);
             } else {
+                MinecraftInputSink.trackContainer(mc.player);
                 // Any open screen (pause menu, chat, inventory, the editor) pauses the run,
                 // except a chest the script opened itself.
                 boolean scriptChest = mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>

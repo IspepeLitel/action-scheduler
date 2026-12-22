@@ -32,6 +32,9 @@ public final class ScriptCodec {
             return document.normalize();
         } catch (JsonParseException | IllegalStateException e) {
             throw new IOException("Not a valid script: " + e.getMessage(), e);
+        } catch (StackOverflowError e) {
+            // absurdly deep nesting in a hand-made file: refuse it instead of crashing the game
+            throw new IOException("Not a valid script: nested too deeply");
         }
     }
 

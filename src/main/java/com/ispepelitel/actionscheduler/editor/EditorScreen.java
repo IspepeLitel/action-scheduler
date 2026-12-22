@@ -1205,8 +1205,9 @@ public final class EditorScreen extends Screen {
         boolean hover = mouseX >= inspX && mouseX < inspX + inspW && mouseY >= by && mouseY < by + 18;
         g.fill(inspX, by, inspX + inspW, by + 18, focused ? C_FIELD_FOCUS : C_FIELD);
         g.renderOutline(inspX, by, inspW, 18, focused ? C_ACCENT : hover ? 0xFF4A5A70 : C_BORDER);
-        String visible = shown;
-        while (font.width(visible) > inspW - 10 && visible.length() > 1) visible = visible.substring(1);
+        // show the end of a long text; measure only a bounded tail so huge values cannot freeze the game
+        String tail = shown.length() > 512 ? shown.substring(shown.length() - 512) : shown;
+        String visible = font.plainSubstrByWidth(tail, inspW - 10, true);
         g.drawString(font, visible, inspX + 5, by + 5, C_TEXT, false);
         hotspots.add(new Hotspot(inspX, by, inspX + inspW, by + 18, () -> {
             focusedField = new TextField(id, value, false, 48, raw -> {
@@ -2008,7 +2009,7 @@ public final class EditorScreen extends Screen {
         double[] b = dragLayout.layoutPreview(dragStack);
         dragHeight = b[3] - dragStack.y();
         dragWidth = b[2] - b[0];
-        snap = mx < SIDEBAR_WIDTH ? null
+        snap = !inCanvas(mx, my) ? null
                 : layout.findSnap(doc(), dragStack.blocks(), dragHeight, dragStack.x(), dragStack.y(), SNAP_RADIUS_PX / session.zoom);
     }
 
@@ -2023,7 +2024,17 @@ public final class EditorScreen extends Screen {
         if (m == Mode.PAN ? button != panButton : button != 0) return true;
         mode = Mode.NONE;
         switch (m) {
-            case DRAG_GROUP -> finishDrag(mx);
+            case DRAG_GROUP -> {
+                // dropped on the inspector or a bar: nothing changes (the palette still deletes)
+                if (mx >= SIDEBAR_WIDTH && !inCanvas(mx, my)) {
+                    dragStack = null;
+                    snap = null;
+                    session.revertLastChange();
+                    invalidate();
+                } else {
+                    finishDrag(mx);
+                }
+            }
             case PRESS_PALETTE -> addFromPalette(pressKind);
             case PRESS_BLOCK -> {
                 // A plain click on a block that was part of a multi-selection selects just that block.
@@ -2071,6 +2082,9 @@ public final class EditorScreen extends Screen {
     private static int countBlocks(ActionBlock b) {
         int n = 1;
         for (ActionBlock c : b.children()) n += countBlocks(c);
+        for (ActionBlock c : b.elseChildren()) n += countBlocks(c);
+        for (ActionBlock c : b.slotA()) n += countBlocks(c);
+        for (ActionBlock c : b.slotB()) n += countBlocks(c);
         return n;
     }
 

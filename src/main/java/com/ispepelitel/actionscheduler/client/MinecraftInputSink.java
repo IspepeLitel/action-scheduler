@@ -86,7 +86,9 @@ public final class MinecraftInputSink implements InputSink {
             for (int i = 0; i < 36; i++) { // 0..8 hotbar, 9..35 main inventory
                 net.minecraft.world.item.ItemStack stack = inv.getItem(i);
                 if (stack.isEmpty() || i == slot) continue;
-                int score = com.ispepelitel.actionscheduler.runtime.ItemMatch.score(
+                int score = item != null && item.strip().startsWith("#")
+                        ? (Filters.item(stack, item) ? 2 : 0) // a tag: any item in it
+                        : com.ispepelitel.actionscheduler.runtime.ItemMatch.score(
                         net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), item);
                 if (score > bestScore) {
                     best = i;
@@ -107,6 +109,7 @@ public final class MinecraftInputSink implements InputSink {
     private static boolean matchesSlot(net.minecraft.world.entity.player.Inventory inv, int slot, String item) {
         net.minecraft.world.item.ItemStack stack = inv.getItem(slot);
         if (stack.isEmpty()) return false;
+        if (item != null && item.strip().startsWith("#")) return Filters.item(stack, item);
         return com.ispepelitel.actionscheduler.runtime.ItemMatch.score(
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), item) == 2
                 || com.ispepelitel.actionscheduler.runtime.ItemMatch.matches(
@@ -144,8 +147,12 @@ public final class MinecraftInputSink implements InputSink {
     public void sendChat(String text) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.getConnection() == null || text == null || text.isBlank()) return;
-        String t = text.strip();
+        // servers kick for characters chat cannot contain (§, control characters)
+        String t = net.minecraft.util.StringUtil.filterText(text).strip();
+        if (t.isEmpty()) return;
         if (t.length() > 256) t = t.substring(0, 256);
+        lastSentChat = t;
+        lastSentChatAt = System.currentTimeMillis();
         if (t.startsWith("/")) mc.getConnection().sendCommand(t.substring(1));
         else mc.getConnection().sendChat(t);
     }
@@ -193,6 +200,37 @@ public final class MinecraftInputSink implements InputSink {
     // ---- added in 0.5.0 -------------------------------------------------------------
 
     private static boolean containerExpected;
+    /** The container the script expects has actually been seen open. */
+    private static boolean containerSeenOpen;
+    private static volatile String lastSentChat;
+    private static volatile long lastSentChatAt;
+
+    /** True if a chat line is most likely the echo of a message this mod just sent. */
+    static boolean isOwnEcho(String line) {
+        String sent = lastSentChat;
+        return sent != null && line != null && System.currentTimeMillis() - lastSentChatAt < 5000 && line.contains(sent);
+    }
+
+    /**
+     * Called every tick: once the script's container has been open and the player is back in the
+     * inventory (closed by hand, by Esc or by the server), the script no longer owns any screen.
+     */
+    static void trackContainer(LocalPlayer player) {
+        if (!containerExpected || player == null) return;
+        if (player.containerMenu != player.inventoryMenu) containerSeenOpen = true;
+        else if (containerSeenOpen) {
+            containerExpected = false;
+            containerSeenOpen = false;
+        }
+    }
+
+    /** Plain storage menus that "Put / Take items" may work in. */
+    private static boolean storageMenu(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        return menu instanceof net.minecraft.world.inventory.ChestMenu
+                || menu instanceof net.minecraft.world.inventory.ShulkerBoxMenu
+                || menu instanceof net.minecraft.world.inventory.HopperMenu
+                || menu instanceof net.minecraft.world.inventory.DispenserMenu;
+    }
 
     /** True while a container screen the script opened itself is (about to be) open. */
     static boolean containerExpected() { return containerExpected; }
@@ -200,6 +238,7 @@ public final class MinecraftInputSink implements InputSink {
     @Override
     public void expectContainer(boolean expect) {
         containerExpected = expect;
+        containerSeenOpen = false;
     }
 
     @Override
@@ -217,21 +256,35 @@ public final class MinecraftInputSink implements InputSink {
         LocalPlayer player = mc.player;
         if (player == null || mc.gameMode == null || player.containerMenu == player.inventoryMenu) return false;
         net.minecraft.world.inventory.AbstractContainerMenu menu = player.containerMenu;
+        if (!storageMenu(menu)) return false; // never shift-click in furnaces, trades, crafting...
         for (net.minecraft.world.inventory.Slot slot : menu.slots) {
             boolean playerSlot = slot.container instanceof net.minecraft.world.entity.player.Inventory;
             if (playerSlot != intoContainer) continue; // the side we take from
             if (!slot.hasItem() || !slot.mayPickup(player)) continue;
             if (playerSlot && (slot.getContainerSlot() >= 36 || (keepHotbar && slot.getContainerSlot() < 9))) continue;
-            net.minecraft.world.item.ItemStack before = slot.getItem().copy();
-            if (!Filters.item(before, filter)) continue;
+            net.minecraft.world.item.ItemStack stack = slot.getItem();
+            if (!Filters.item(stack, filter)) continue;
+            // look before clicking: one real click per call, never a burst of clicks that move nothing
+            if (!roomFor(menu, stack, !playerSlot)) continue;
             mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0,
                     net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
-            net.minecraft.world.item.ItemStack after = slot.getItem();
-            // nothing moved: the other side is full
-            if (after.getCount() == before.getCount() && net.minecraft.world.item.ItemStack.isSameItemSameComponents(after, before)) {
-                continue;
-            }
             return true;
+        }
+        return false;
+    }
+
+    /** True if the other side ({@code toPlayer}: the player's inventory) has room for at least one of the stack. */
+    private static boolean roomFor(net.minecraft.world.inventory.AbstractContainerMenu menu,
+                                   net.minecraft.world.item.ItemStack stack, boolean toPlayer) {
+        for (net.minecraft.world.inventory.Slot s : menu.slots) {
+            boolean playerSlot = s.container instanceof net.minecraft.world.entity.player.Inventory;
+            if (playerSlot != toPlayer) continue;
+            if (playerSlot && s.getContainerSlot() >= 36) continue; // armour and offhand
+            if (!s.mayPlace(stack)) continue;
+            net.minecraft.world.item.ItemStack in = s.getItem();
+            if (in.isEmpty()) return true;
+            if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(in, stack)
+                    && in.getCount() < Math.min(in.getMaxStackSize(), s.getMaxStackSize(in))) return true;
         }
         return false;
     }
