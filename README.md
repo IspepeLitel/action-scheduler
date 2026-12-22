@@ -1,9 +1,13 @@
 # Action Scheduler
 
+![Action Scheduler — Scratch-style visual scripting for Minecraft](docs/images/banner-en.png)
+
 **Scratch-style visual programming inside Minecraft.** Build scripts from blocks, record your own actions as blocks
 and play them back. A client-side mod for **Fabric, Minecraft 1.21.11**.
 
 [Русский](README.ru.md) · [Block reference](docs/blocks.md) · [Writing scripts](docs/guide.md) · [For server admins](docs/server-admins.md) · [Building](docs/building.md) · [Changelog](CHANGELOG.md)
+
+![The editor](docs/images/en-script.png)
 
 ## Features
 

@@ -1,9 +1,13 @@
 # Action Scheduler
 
+![Action Scheduler — программирование блоками прямо в Minecraft](docs/images/banner-ru.png)
+
 **Визуальное программирование в стиле Scratch прямо в Minecraft.** Собирай сценарии из блоков, записывай свои действия
 в блоки и запускай их повторно. Клиентский мод для **Fabric, Minecraft 1.21.11**.
 
 [English](README.md) · [Справочник блоков](docs/blocks.ru.md) · [Как писать скрипты](docs/guide.ru.md) · [Для админов серверов](docs/server-admins.md) · [Сборка](docs/building.md) · [Изменения](CHANGELOG.md)
+
+![Редактор](docs/images/ru-script.png)
 
 ## Возможности
 
